@@ -28,10 +28,18 @@ extern void replace_vanilla(int i);
 #define TABLE_HEADER_SLOT "Slot"
 #define TABLE_HEADER_TRACK "Track"
 
+#define SLOT_COL_WIDTH 15.0f
+#define TRACK_COL_WIDTH 85.0f
+#define AUTO_WIDTH -1
+
+#define NCOLS 2
+
 #define ALLOW_FANFARE_AND_NOT_FANFARE (*(u32*)(&config[track->slotIdx].categories[8]) && (*(u64*)(&config[track->slotIdx].categories[0]) || config[track->slotIdx].categories[16]))
 #define FANFARE_XNOR !((i >= 8 && i <= 10) ^ (settings.categories.categories[8].enabled || settings.categories.categories[9].enabled || settings.categories.categories[10].enabled))
 
-static const char headerText[2][16] = {TABLE_HEADER_SLOT, TABLE_HEADER_TRACK};
+static const char* headerText[NCOLS] = {TABLE_HEADER_SLOT, TABLE_HEADER_TRACK};
+
+static float colWidths[NCOLS] = {SLOT_COL_WIDTH, TRACK_COL_WIDTH};
 
 extern Logger logger;
 extern int dbJobId;
@@ -156,14 +164,13 @@ typedef struct MusicMenu_Track_Element_t {
     MusicMenu_Track_Settings trackSettings;
 } MusicMenu_Track_Element;
 
-
-
-
 typedef struct MusicMenu_Table_Header_t {
     MusicMenu_Resource _base;
 
-    RecompuiResource labels[2];
-    const char text[2][16];
+    RecompuiResource cols[NCOLS];
+
+    RecompuiResource labels[NCOLS];
+    const char** text;
 } MusicMenu_Table_Header;
 
 typedef struct MusicMenu_t {
@@ -171,6 +178,7 @@ typedef struct MusicMenu_t {
 
     MusicMenu_Table_Header tableHeader;
 
+    RecompuiResource trackHolder;
     RecompuiResource trackTable;
     MusicMenu_Track_Element** tracks;
 

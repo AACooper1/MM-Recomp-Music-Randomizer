@@ -44,7 +44,6 @@ extern bool should_skip_song_title_display[0x7F];
 
 void music_menu_hover_callback(RecompuiResource resource, const RecompuiEventData* event, void* userdata)
 {
-    logger.noheader.dev("Event type: %i. Hover state: %i\n", event->type, event->data.hover.active);
     int resourceId = (int)userdata;
     if (event->type == UI_EVENT_HOVER)
     {
@@ -581,8 +580,8 @@ MusicMenu_Slot_Column music_menu_create_slot_column(cTrack* slot, RecompuiResour
 
     recompui_set_min_width(column.cell.container, 15.0f, UNIT_PERCENT);
     recompui_set_max_width(column.cell.container, 15.0f, UNIT_PERCENT);
-    recompui_set_min_height(column.cell.container, 15.0f, UNIT_PERCENT);
-    recompui_set_max_height(column.cell.container, 15.0f, UNIT_PERCENT);
+    recompui_set_min_height(column.cell.container, 17.5f, UNIT_PERCENT);
+    recompui_set_max_height(column.cell.container, 17.5f, UNIT_PERCENT);
     recompui_set_border_width(column.cell.container, 2.0f, UNIT_DP);
 
     column._base.parent = column.cell.parent;
@@ -632,8 +631,8 @@ MusicMenu_Track_Column music_menu_create_track_column(cTrack* slot, RecompuiReso
     recompui_set_display(column.cell.container, DISPLAY_TABLE_CELL);
 
     recompui_set_width_auto(column.cell.container);
-    recompui_set_min_height(column.cell.container, 15.0f, UNIT_PERCENT);
-    recompui_set_max_height(column.cell.container, 15.0f, UNIT_PERCENT);
+    recompui_set_min_height(column.cell.container, 17.5f, UNIT_PERCENT);
+    recompui_set_max_height(column.cell.container, 17.5f, UNIT_PERCENT);
 
     column._base.parent = column.cell.parent;
     column._base.container = recompui_create_element(musicMenuContext, column.cell.container);
@@ -701,14 +700,49 @@ MusicMenu_Track_Element music_menu_create_row(cTrack* slot, RecompuiResource par
     recompui_set_display(row._base.container, DISPLAY_TABLE_ROW);
     // recompui_set_align_items(row._base.container, ALIGN_ITEMS_CENTER);
 
-    recompui_set_min_height(row._base.container, 15.0f, UNIT_PERCENT);
-    recompui_set_max_height(row._base.container, 15.0f, UNIT_PERCENT);
+    recompui_set_min_height(row._base.container, 17.5f, UNIT_PERCENT);
+    recompui_set_max_height(row._base.container, 17.5f, UNIT_PERCENT);
 
     row.track = slot;
     row.slotCol = music_menu_create_slot_column(slot, row._base.container);
     row.trackCol = music_menu_create_track_column(slot, row._base.container);
 
     return row;
+}
+
+MusicMenu_Table_Header music_menu_create_table_header(RecompuiResource parent)
+{
+    MusicMenu_Table_Header header;
+    header._base.container = recompui_create_element(musicMenuContext, parent);
+    header._base.parent = parent;
+
+    recompui_set_display(header._base.container, DISPLAY_FLEX);
+    recompui_set_flex_direction(header._base.container, FLEX_DIRECTION_ROW);
+    recompui_set_width(header._base.container, 100.0f, UNIT_PERCENT);
+    recompui_set_height(header._base.container, 7.5f, UNIT_PERCENT);
+
+    header.text = headerText;
+    
+    for (int i = 0; i < NCOLS; i++)
+    {
+        header.cols[i] = recompui_create_element(musicMenuContext, header._base.container);
+        // recompui_set_display(header.cols[i], DISPLAY_TABLE_CELL);
+        if (colWidths[i] != AUTO_WIDTH)
+        {
+            recompui_set_width(header.cols[i], colWidths[i], UNIT_PERCENT);
+        }
+        else
+        {
+            recompui_set_width_auto(header.cols[i]);
+        }
+        header.labels[i] = recompui_create_label(musicMenuContext, header.cols[i], header.text[i], LABELSTYLE_NORMAL);
+        recompui_set_justify_content(header.cols[i], JUSTIFY_CONTENT_CENTER);
+        recompui_set_align_items(header.cols[i], ALIGN_ITEMS_CENTER);
+        recompui_set_text_align(header.labels[i], TEXT_ALIGN_CENTER);
+        recompui_set_border_width(header.cols[i], 1.0f, UNIT_DP);
+    }
+
+    return header;
 }
 
 RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(cTrack* randomized)
@@ -759,7 +793,7 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
         // Center the thing where the map viewport is
 
         recompui_set_display(musicMenu._base.container, DISPLAY_INLINE_BLOCK);
-        recompui_set_overflow_y(musicMenu._base.container, OVERFLOW_SCROLL);
+        recompui_set_overflow_y(musicMenu._base.container, OVERFLOW_HIDDEN);
         recompui_set_margin_top(musicMenu._base.container, 53.0f, UNIT_DP);
 
         recompui_set_width(musicMenu._base.container, 0.90f * RECOMPUI_TOTAL_HEIGHT, UNIT_DP);
@@ -770,12 +804,21 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
         recompui_set_height(musicMenu._base.container, 0.533f * RECOMPUI_TOTAL_HEIGHT, UNIT_DP);
 
         recompui_set_background_color(musicMenu._base.container, &container_color);
+        
+        musicMenu.tableHeader = music_menu_create_table_header(musicMenu._base.container);
 
-        musicMenu.trackTable = recompui_create_element(musicMenuContext, musicMenu._base.container);
+        musicMenu.trackHolder = recompui_create_element(musicMenuContext, musicMenu._base.container);
+        musicMenu.trackTable = recompui_create_element(musicMenuContext, musicMenu.trackHolder);
+        
         recompui_set_display(musicMenu.trackTable, DISPLAY_TABLE);
         recompui_set_width(musicMenu.trackTable, 100.0f, UNIT_PERCENT);
         recompui_set_height(musicMenu.trackTable, 100.0f, UNIT_PERCENT);
-        recompui_set_border_top_width(musicMenu.trackTable, 1.0f, UNIT_DP);
+        
+        recompui_set_width(musicMenu.trackHolder, 100.0f, UNIT_PERCENT);
+        recompui_set_height(musicMenu.trackHolder, 90.0f, UNIT_PERCENT);
+        recompui_set_border_top_width(musicMenu.trackHolder, 1.0f, UNIT_DP);
+        recompui_set_overflow_y(musicMenu.trackHolder, OVERFLOW_SCROLL);
+
 
         musicMenu.tracks = recomp_alloc(sizeof(MusicMenu_Track_Element*) * (NA_BGM_MAX - 2));
 

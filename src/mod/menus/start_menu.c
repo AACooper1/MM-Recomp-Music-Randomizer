@@ -124,8 +124,8 @@ void open_music_menu(RecompuiResource resource, const RecompuiEventData* event, 
     {
         recompui_hide_context(startMenu.context);
         startMenu.shown = false;
+        musicMenuRequested = true;
         logger.debug("Music Settings button pressed...\n");
-        music_rando_begin_randomization();
     }
 }
 
@@ -160,10 +160,27 @@ void music_rando_startup_menu_main()
     {
         music_rando_create_start_menu();
     }
-    if (!startMenu.shown)
+    if (!startMenu.shown && !musicMenuShown && !musicMenuRequested)
     {
         recompui_show_context(startMenu.context);
         startMenu.shown = true;
+    }
+    if (musicMenuRequested)
+    {
+        musicMenuRequested = false;
+        if (startMenu.shown)
+        {
+            recompui_hide_context(startMenu.context);
+            startMenu.shown = false;
+        }
+
+        music_rando_begin_randomization();
+        musicMenuReady = true;
+    }
+    if (musicMenuReady && !musicMenuShown)
+    {
+        recompui_show_context(musicMenuContext);
+        musicMenuShown = true;
     }
     if (game_started)
     {
@@ -200,7 +217,10 @@ RECOMP_CALLBACK(".", init_startup_menu) void music_rando_startup_menu_init()
         gState->main = ConsoleLogo_Main;
         gState->destroy = ConsoleLogo_Destroy;
         logger.debug("Found existing seed at %s, starting!\n", savePath);
-        music_rando_begin_randomization();
+        if (!randomization_complete)
+        {
+            music_rando_begin_randomization();
+        }
     }
     recomp_free(savePath);
 }

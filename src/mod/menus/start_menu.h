@@ -59,6 +59,13 @@ typedef struct StartMenu_t {
 
 GameState* gState;
 bool game_started;
+
+bool musicMenuRequested;
+bool musicMenuReady;
+bool musicMenuShown;
+
+extern bool randomization_complete;
+
 extern bool is_existing_seed;
 
 extern MusicRando_SeedSettings seedSettings;
