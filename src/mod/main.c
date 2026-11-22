@@ -76,6 +76,7 @@ RECOMP_CALLBACK(".", music_rando_begin_randomization) void music_rando_ready_see
 
     randomization_complete = true;
     music_rando_randomization_complete(randomized);
+    music_rando_init_title_display(randomized);
 
     logger.info("");
     for (int i = 2; i < NUM_SONG_SLOTS; i++)

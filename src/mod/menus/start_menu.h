@@ -47,6 +47,7 @@ typedef struct StartMenu_t {
 
     RecompuiResource footer;
     RecompuiResource start_button;
+    RecompuiResource music_menu_button;
 
     RecompuiColor bg_color;
     RecompuiColor modal_color;
@@ -68,8 +69,10 @@ extern void ConsoleLogo_Destroy(GameState* thisx);
 
 // Other music rando functions
 extern void music_rando_update_db();
+extern RecompuiContext musicMenuContext;
 
 // start_menu.c functions
 
 void music_rando_startup_menu_main();
 void start_button_pressed(RecompuiResource resource, const RecompuiEventData* event, void* userdata);
+void open_music_menu(RecompuiResource resource, const RecompuiEventData* event, void* userdata);

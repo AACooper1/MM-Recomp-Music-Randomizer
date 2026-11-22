@@ -32,8 +32,9 @@ bool should_skip_song_title_display[0x7F];
 
 #define SKIP_DISPLAY(i) should_skip_song_title_display[i] = true;
 
-RECOMP_CALLBACK(".", music_rando_randomization_complete) void set_skip()
+RECOMP_CALLBACK(".", music_rando_init_title_display) void set_skip()
 {
+    logger.noheader.debug("Preparing display skips...");
     SKIP_DISPLAY(NA_BGM_GENERAL_SFX);
     SKIP_DISPLAY(NA_BGM_AMBIENCE);
     SKIP_DISPLAY(NA_BGM_OCARINA_EPONA);
@@ -64,4 +65,5 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void set_skip()
     SKIP_DISPLAY(NA_BGM_BALLAD_OF_THE_WIND_FISH);
     SKIP_DISPLAY(NA_BGM_CLOCK_TOWN_DAY_2_PTR);
     SKIP_DISPLAY(NA_BGM_PIANO_SESSION);
+    logger.noheader.debug("Complete!\n");
 }

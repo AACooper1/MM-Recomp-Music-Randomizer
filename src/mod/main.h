@@ -19,6 +19,7 @@ RECOMP_DECLARE_EVENT(music_rando_begin_randomization());
 RECOMP_DECLARE_EVENT(music_rando_launch_menu());
 RECOMP_DECLARE_EVENT(music_rando_seed_prepared(cTrack* randomizedAddr));
 RECOMP_DECLARE_EVENT(music_rando_randomization_complete(cTrack* randomizedAddr));
+RECOMP_DECLARE_EVENT(music_rando_init_title_display(cTrack* randomizedAddr));
 
 typedef struct MusicRando_SeedSettings_t {
     unsigned long randomization_off;
