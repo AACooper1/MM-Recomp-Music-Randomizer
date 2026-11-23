@@ -739,7 +739,7 @@ MusicMenu_Table_Header music_menu_create_table_header(RecompuiResource parent)
         recompui_set_justify_content(header.cols[i], JUSTIFY_CONTENT_CENTER);
         recompui_set_align_items(header.cols[i], ALIGN_ITEMS_CENTER);
         recompui_set_text_align(header.labels[i], TEXT_ALIGN_CENTER);
-        recompui_set_border_width(header.cols[i], 1.0f, UNIT_DP);
+        recompui_set_border_width(header.cols[i], 2.0f, UNIT_DP);
     }
 
     return header;
