@@ -63,7 +63,7 @@ class Logger
         {
             std::lock_guard<std::mutex> lock(mutex);
             stream();
-            dest << msg;
+            *dest << msg;
             return;
         }
 
@@ -82,16 +82,16 @@ class Logger
                 file.close();
             }
             file.open(path);
-            dest.rdbuf(file.rdbuf());
+            dest = &file;
             return;
         }
         void set_out_console()
         {
-            dest.rdbuf(cout);
+            dest = &std::cout;
         }
         std::ostream& get_dest()
         {
-            return dest;
+            return *dest;
         }
 
         template<typename ...P>
@@ -111,14 +111,13 @@ class Logger
 
             void printHeader();
 
-            Logger(LogLevel level, Log* parent) : level(level), dest(std::cout), parent(parent) { }
+            Logger(LogLevel level, Log* parent) : level(level), dest(&std::cout), parent(parent) { }
 
             friend class Log;
             Log* parent;
             LogLevel level;
-            std::ostream& dest;                 // short for Destember Holiday
+            std::ostream* dest;                 // short for Destember Holiday
             std::ofstream file;
-            std::streambuf* cout = std::cout.rdbuf();
 
             bool shouldPrintHeader = true;
 
@@ -185,12 +184,12 @@ template<typename ...P>
 void Logger::call(std::format_string<P...> format, P &&... params)
 {
     std::lock_guard<std::mutex> lock(mutex);
-    this->dest.clear();
+    this->dest->clear();
     if (parent->get_log_level() >= level)
     {
         std::string msg = std::format(format, std::forward<P>(params)...);
         if (shouldPrintHeader) printHeader();
-        dest << msg;
+        *dest << msg;
     }
 }
 
