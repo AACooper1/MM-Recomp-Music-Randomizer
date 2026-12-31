@@ -846,7 +846,7 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
         recompui_set_height(musicMenu.trackTable, 100.0f, UNIT_PERCENT);
         
         recompui_set_width(musicMenu.trackHolder, 100.0f, UNIT_PERCENT);
-        recompui_set_height(musicMenu.trackHolder, 90.0f, UNIT_PERCENT);
+        recompui_set_height(musicMenu.trackHolder, 92.5f, UNIT_PERCENT);
         recompui_set_border_top_width(musicMenu.trackHolder, 1.0f, UNIT_DP);
         recompui_set_overflow_y(musicMenu.trackHolder, OVERFLOW_SCROLL);
 
@@ -886,7 +886,7 @@ RECOMP_HOOK_RETURN("AudioSeq_UpdateActiveSequences") void update_volume()
     {
         int seqId = gAudioCtx.seqPlayers[playerIdx].seqId;
         
-        if (seqId >= NA_BGM_TERMINA_FIELD && seqId < NA_BGM_MAX)
+        if (seqId >= NA_BGM_TERMINA_FIELD && seqId < NA_BGM_MAX && !should_skip_song_title_display[seqId])
         {
             if (is_music_menu_open)
             {
