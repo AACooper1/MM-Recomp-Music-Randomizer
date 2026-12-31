@@ -35,7 +35,7 @@ extern void replace_vanilla(int i);
 #define NCOLS 2
 
 #define ALLOW_FANFARE_AND_NOT_FANFARE (*(u32*)(&config[track->slotIdx].categories[8]) && (*(u64*)(&config[track->slotIdx].categories[0]) || config[track->slotIdx].categories[16]))
-#define FANFARE_XNOR !((i >= 8 && i <= 10) ^ (settings.categories.categories[8].enabled || settings.categories.categories[9].enabled || settings.categories.categories[10].enabled))
+#define FANFARE_XNOR !((i >= 8 && i <= 10) ^ (settings.categories.categories[8].base.enabled || settings.categories.categories[9].base.enabled || settings.categories.categories[10].base.enabled))
 
 static const char* headerText[NCOLS] = {TABLE_HEADER_SLOT, TABLE_HEADER_TRACK};
 
@@ -51,27 +51,29 @@ typedef struct MusicMenu_Resource_t {
     RecompuiResource container;
 } MusicMenu_Resource;
 
-typedef struct MusicMenu_Icon_Button_t {
+typedef struct MusicMenu_Button_t {
     MusicMenu_Resource _base;
-
+    
+    RecompuiResource buttonContainer;
+    u32 enabled;
+    u32 allow_enable;
+    
     RecompuiResource button;
+    void (*callback)(RecompuiResource, const RecompuiEventData*, void*);
+} MusicMenu_Button;
+
+typedef struct MusicMenu_Icon_Button_t {
+    MusicMenu_Button base;
     RecompuiResource icon;
 
-    void (*callback)(RecompuiResource, const RecompuiEventData*, void*);
 } MusicMenu_Icon_Button;
 
 typedef struct MusicMenu_Toggle_Button_t {
-    MusicMenu_Resource _base;
-
+    MusicMenu_Button base;
+    
     RecompuiResource label;
-    RecompuiResource buttonContainer;
-    RecompuiResource button;
     RecompuiResource icon;
     int _userdata[2];
-
-    u32 enabled;
-    u32 allow_enable;
-    void (*callback)(RecompuiResource, const RecompuiEventData*, void*);
 } MusicMenu_Toggle_Button;
 
 
@@ -198,7 +200,7 @@ bool modified[NA_BGM_MAX];
 
 cConfig config[NA_BGM_MAX];
 
-MusicMenu_Track_Element music_menu_create_row(cTrack* slot, RecompuiResource parent);
+MusicMenu_Track_Element* music_menu_create_row(cTrack* slot, RecompuiResource parent);
 MusicMenu_Slot_Column music_menu_create_slot_column(cTrack* slot, RecompuiResource parent);
 MusicMenu_Icon_Button music_menu_create_icon_button(RecompuiTextureHandle icon, RecompuiResource parent, unsigned long width, unsigned long height, void (*callback)(RecompuiResource, const RecompuiEventData*, void*));
 MusicMenu_Toggle_Button music_menu_create_toggle_button(RecompuiTextureHandle icon, RecompuiResource parent, const char* label, unsigned long width, unsigned long height, void (*callback)(RecompuiResource, const RecompuiEventData*, void*));

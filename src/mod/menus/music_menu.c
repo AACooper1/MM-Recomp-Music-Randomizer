@@ -44,16 +44,19 @@ extern bool should_skip_song_title_display[0x7F];
 
 void music_menu_hover_callback(RecompuiResource resource, const RecompuiEventData* event, void* userdata)
 {
-    int resourceId = (int)userdata;
+    MusicMenu_Button* button = (MusicMenu_Button*)userdata;
     if (event->type == UI_EVENT_HOVER)
     {
         if (event->data.hover.active)
         {
-            recompui_set_background_color(resourceId, &hover_color);
+            if (button->allow_enable)
+            {
+                recompui_set_background_color(button->buttonContainer, &hover_color);
+            }
         }
         else
         {
-            recompui_set_background_color(resourceId, &transparent);
+            recompui_set_background_color(button->buttonContainer, &transparent);
         }
     }
 }
@@ -114,7 +117,7 @@ void replace_track_internal(int slotIdx, int trackId)
     {
         if (gAudioCtx.seqPlayers[playerIdx].seqId == slotIdx)
         {
-            logger.noheader.dev("Restarting sequence\n");
+            logger.noheader.debug("Replacing active sequence, restarting!\n");
             AudioScript_SequencePlayerDisable(&gAudioCtx.seqPlayers[playerIdx]);
             AudioHeap_DiscardFont(randomized[slotIdx].bankNo);
             seqPlayersToRestart[playerIdx] = true;
@@ -255,12 +258,12 @@ void music_menu_reroll_slot(RecompuiResource resource, const RecompuiEventData* 
             
             if (config[slotIdx].categories[catIdx])
             {
-                categories->categories[i].enabled = true;
+                categories->categories[i].base.enabled = true;
                 recompui_set_opacity(categories->categories[i].icon, 1.0f);
             }
             else
             {
-                categories->categories[i].enabled = false;
+                categories->categories[i].base.enabled = false;
                 recompui_set_opacity(categories->categories[i].icon, 0.0f);
             }
         }
@@ -275,21 +278,21 @@ void music_menu_toggle_button_on_click(RecompuiResource resource, const Recompui
 
     if (event->type == UI_EVENT_CLICK)
     {
-        if (!button->allow_enable)
+        if (!button->base.allow_enable)
         {
             return;
         }
-        if (button->enabled)
+        if (button->base.enabled)
         {
             recompui_set_opacity(button->icon, 0.0f);
 
-            button->enabled = false;
+            button->base.enabled = false;
         }
         else
         {
             recompui_set_opacity(button->icon, 1.0f);
 
-            button->enabled = true;
+            button->base.enabled = true;
         }
     }
 }
@@ -302,7 +305,7 @@ void music_menu_toggle_category(RecompuiResource resource, const RecompuiEventDa
 
     if (event->type == UI_EVENT_CLICK)
     {
-        if (button->enabled)
+        if (button->base.enabled)
         {
             config[slotIdx].categories[catIdx] = true;
 
@@ -445,12 +448,12 @@ MusicMenu_Track_Settings music_menu_create_track_settings(RecompuiResource paren
 
         if (config[trackId].categories[catIdx])
         {
-            settings.categories.categories[i].enabled = true;
+            settings.categories.categories[i].base.enabled = true;
             recompui_set_opacity(settings.categories.categories[i].icon, 1.0f);
         }
         else
         {
-            settings.categories.categories[i].enabled = false;
+            settings.categories.categories[i].base.enabled = false;
             recompui_set_opacity(settings.categories.categories[i].icon, 0.0f);
         }
     }
@@ -461,13 +464,13 @@ MusicMenu_Track_Settings music_menu_create_track_settings(RecompuiResource paren
         {
             if (FANFARE_XNOR)
             {
-                settings.categories.categories[i].allow_enable = true;
+                settings.categories.categories[i].base.allow_enable = true;
             }
             else
             {
                 recompui_set_color(settings.categories.categories[i].label, &lightGrey);
-                recompui_set_border_color(settings.categories.categories[i].buttonContainer, &darkGrey);
-                settings.categories.categories[i].allow_enable = false;
+                recompui_set_border_color(settings.categories.categories[i].base.buttonContainer, &darkGrey);
+                settings.categories.categories[i].base.allow_enable = false;
             }
         }
     }
@@ -504,70 +507,73 @@ MusicMenu_Volume music_menu_create_volume(RecompuiResource parent, cTrack* track
 
 MusicMenu_Toggle_Button music_menu_create_toggle_button(RecompuiTextureHandle icon, RecompuiResource parent, const char* label, unsigned long width, unsigned long height, void (*callback)(RecompuiResource, const RecompuiEventData*, void*))
 {
-    MusicMenu_Toggle_Button button;
-    button._base.parent = parent;
-    button._base.container = recompui_create_element(musicMenuContext, parent);
+    MusicMenu_Toggle_Button toggle;
+    MusicMenu_Button* button = &toggle.base;
+    button->_base.parent = parent;
+    button->_base.container = recompui_create_element(musicMenuContext, parent);
     
-    recompui_set_position(button._base.container, POSITION_RELATIVE);
-    recompui_set_flex_direction(button._base.container, FLEX_DIRECTION_COLUMN);
-    recompui_set_display(button._base.container, DISPLAY_FLEX);
-    recompui_set_align_items(button._base.container, ALIGN_ITEMS_CENTER);
-    recompui_set_justify_content(button._base.container, JUSTIFY_CONTENT_CENTER);
+    recompui_set_position(button->_base.container, POSITION_RELATIVE);
+    recompui_set_flex_direction(button->_base.container, FLEX_DIRECTION_COLUMN);
+    recompui_set_display(button->_base.container, DISPLAY_FLEX);
+    recompui_set_align_items(button->_base.container, ALIGN_ITEMS_CENTER);
+    recompui_set_justify_content(button->_base.container, JUSTIFY_CONTENT_CENTER);
 
-    recompui_set_min_width(button._base.container, width + 20, UNIT_DP);
-    recompui_set_width(button._base.container, width + 20, UNIT_DP);
+    recompui_set_min_width(button->_base.container, width + 20, UNIT_DP);
+    recompui_set_width(button->_base.container, width + 20, UNIT_DP);
 
-    button.label = recompui_create_label(musicMenuContext, button._base.container, label, LABELSTYLE_SMALL);
-    recompui_set_font_size(button.label, 13.0f, UNIT_DP);
-    recompui_set_line_height(button.label, 11.0f, UNIT_DP);
-    recompui_set_height(button.label, 27.0f, UNIT_DP);
+    toggle.label = recompui_create_label(musicMenuContext, button->_base.container, label, LABELSTYLE_SMALL);
+    recompui_set_font_size(toggle.label, 13.0f, UNIT_DP);
+    recompui_set_line_height(toggle.label, 11.0f, UNIT_DP);
+    recompui_set_height(toggle.label, 27.0f, UNIT_DP);
 
-    button.buttonContainer = recompui_create_element(musicMenuContext, button._base.container);
-    button.button = recompui_create_button(musicMenuContext, button.buttonContainer, "", BUTTONSTYLE_SECONDARY);
-    recompui_set_opacity(button.button, 0.0f);
-    recompui_set_position(button.button, POSITION_ABSOLUTE);
+    button->buttonContainer = recompui_create_element(musicMenuContext, button->_base.container);
+    button->button = recompui_create_button(musicMenuContext, button->buttonContainer, "", BUTTONSTYLE_SECONDARY);
+    recompui_set_opacity(button->button, 0.0f);
+    recompui_set_position(button->button, POSITION_ABSOLUTE);
 
-    recompui_set_min_width(button.buttonContainer, width + 4, UNIT_DP);
-    recompui_set_width(button.buttonContainer, width + 4, UNIT_DP);
+    recompui_set_min_width(button->buttonContainer, width + 4, UNIT_DP);
+    recompui_set_width(button->buttonContainer, width + 4, UNIT_DP);
 
-    recompui_set_height(button.buttonContainer, height + 4, UNIT_DP);
-    recompui_set_border_width(button.buttonContainer, 2.0f, UNIT_DP);
+    recompui_set_height(button->buttonContainer, height + 4, UNIT_DP);
+    recompui_set_border_width(button->buttonContainer, 2.0f, UNIT_DP);
     
-    recompui_set_padding(button.button, 0.0f, UNIT_DP);
-    recompui_set_width(button.button, width, UNIT_DP);
-    recompui_set_height(button.button, height, UNIT_DP);
-    recompui_set_border_radius(button.button, 0.0f, UNIT_DP);
+    recompui_set_padding(button->button, 0.0f, UNIT_DP);
+    recompui_set_width(button->button, width, UNIT_DP);
+    recompui_set_height(button->button, height, UNIT_DP);
+    recompui_set_border_radius(button->button, 0.0f, UNIT_DP);
     
-    button.icon = recompui_create_imageview(musicMenuContext, button.buttonContainer, icon);
-    recompui_set_opacity(button.icon, 0.0f);
+    toggle.icon = recompui_create_imageview(musicMenuContext, button->buttonContainer, icon);
+    recompui_set_opacity(toggle.icon, 0.0f);
 
-    button.callback = callback;
-    recompui_register_callback(button.button, music_menu_hover_callback, (void*)button.buttonContainer);
+    button->callback = callback;
 
-    return button;
+    return toggle;
 }
 
 MusicMenu_Icon_Button music_menu_create_icon_button(RecompuiTextureHandle icon, RecompuiResource parent, unsigned long width, unsigned long height, void (*callback)(RecompuiResource, const RecompuiEventData*, void*))
 {
-    MusicMenu_Icon_Button button;
-    button._base.parent = parent;
-    button._base.container = recompui_create_element(musicMenuContext, parent);
+    MusicMenu_Icon_Button iconbutton;
+    MusicMenu_Button* button = &iconbutton.base;
+    button->_base.parent = parent;
+    button->_base.container = recompui_create_element(musicMenuContext, parent);
+    button->buttonContainer = recompui_create_element(musicMenuContext, button->_base.container);
+    button->allow_enable = true;
+    button->enabled = true;
 
-    recompui_set_position(button._base.container, POSITION_RELATIVE);
-    button.button = recompui_create_button(musicMenuContext, button._base.container, "", BUTTONSTYLE_SECONDARY);
-    recompui_set_opacity(button.button, 0.0f);
-    recompui_set_position(button.button, POSITION_ABSOLUTE);
+    recompui_set_position(button->buttonContainer, POSITION_RELATIVE);
+    button->button = recompui_create_button(musicMenuContext, button->buttonContainer, "", BUTTONSTYLE_SECONDARY);
+    recompui_set_opacity(button->button, 0.0f);
+    recompui_set_position(button->button, POSITION_ABSOLUTE);
     
-    recompui_set_width(button._base.container, width + 4, UNIT_DP);
-    recompui_set_height(button._base.container, 50.0f, UNIT_PERCENT);
+    recompui_set_width(button->buttonContainer, width + 4, UNIT_DP);
+    recompui_set_height(button->buttonContainer, 50.0f, UNIT_PERCENT);
     
-    button.icon = recompui_create_imageview(musicMenuContext, button._base.container, icon);
-    recompui_set_padding(button.icon, 2.0f, UNIT_DP);
+    iconbutton.icon = recompui_create_imageview(musicMenuContext, button->buttonContainer, icon);
+    recompui_set_padding(iconbutton.icon, 2.0f, UNIT_DP);
 
-    button.callback = callback;
-    recompui_register_callback(button.button, music_menu_hover_callback, (void*)button._base.container);
+    button->callback = callback;
 
-    return button;
+    return iconbutton;
 }
 
 MusicMenu_Slot_Column music_menu_create_slot_column(cTrack* slot, RecompuiResource parent)
@@ -612,12 +618,12 @@ MusicMenu_Slot_Column music_menu_create_slot_column(cTrack* slot, RecompuiResour
     recompui_set_margin_right(column.buttonsContainer, 10.0f, UNIT_DP);
 
     column.settings = music_menu_create_icon_button(settingsIcon, column.buttonsContainer, BUTTON_WIDTH, BUTTON_HEIGHT, music_menu_create_slot_settings);
-    recompui_set_border_left_width(column.settings._base.container, 2.0f, UNIT_DP);
-    recompui_set_border_bottom_width(column.settings._base.container, 1.0f, UNIT_DP);
+    recompui_set_border_left_width(column.settings.base.buttonContainer, 2.0f, UNIT_DP);
+    recompui_set_border_bottom_width(column.settings.base.buttonContainer, 1.0f, UNIT_DP);
     
     column.selectTrack = music_menu_create_icon_button(openDropdownIcon, column.buttonsContainer, BUTTON_WIDTH, BUTTON_HEIGHT, music_menu_create_select_track);
-    recompui_set_border_left_width(column.selectTrack._base.container, 2.0f, UNIT_DP);
-    recompui_set_border_top_width(column.selectTrack._base.container, 1.0f, UNIT_DP);
+    recompui_set_border_left_width(column.selectTrack.base.buttonContainer, 2.0f, UNIT_DP);
+    recompui_set_border_top_width(column.selectTrack.base.buttonContainer, 1.0f, UNIT_DP);
 
     return column;
 }
@@ -666,7 +672,7 @@ MusicMenu_Track_Column music_menu_create_track_column(cTrack* slot, RecompuiReso
     // recompui_set_overflow(column.label, OVERFLOW_HIDDEN);
     
     column.editTitle = music_menu_create_icon_button(pencilIcon, column.titleContainer, BUTTON_WIDTH_SMALL, BUTTON_HEIGHT_SMALL, music_menu_create_edit_title);
-    recompui_set_margin_top_auto(column.editTitle._base.container);
+    recompui_set_margin_top_auto(column.editTitle.base.buttonContainer);
 
     column.volume = music_menu_create_volume(column._base.container, slot);
 
@@ -675,52 +681,51 @@ MusicMenu_Track_Column music_menu_create_track_column(cTrack* slot, RecompuiReso
     recompui_set_margin_left_auto(column.buttonsContainer);
 
     column.trackSettingsButton = music_menu_create_icon_button(settingsIcon, column.buttonsContainer, BUTTON_WIDTH, BUTTON_HEIGHT, music_menu_open_or_close_track_settings);
-    recompui_set_border_left_width(column.trackSettingsButton._base.container, 2.0f, UNIT_DP);
-    recompui_set_border_bottom_width(column.trackSettingsButton._base.container, 1.0f, UNIT_DP);
-    recompui_register_callback(column.trackSettingsButton.button, music_menu_open_or_close_track_settings, &slot->slotIdx);
+    recompui_set_border_left_width(column.trackSettingsButton.base.buttonContainer, 2.0f, UNIT_DP);
+    recompui_set_border_bottom_width(column.trackSettingsButton.base.buttonContainer, 1.0f, UNIT_DP);
 
     column.rerollSlot = music_menu_create_icon_button(dieIcon, column.buttonsContainer, BUTTON_WIDTH, BUTTON_HEIGHT, music_menu_reroll_slot);
-    recompui_register_callback(column.rerollSlot.button, column.rerollSlot.callback, &slot->slotIdx);
 
-    recompui_set_border_left_width(column.rerollSlot._base.container, 2.0f, UNIT_DP);
-    recompui_set_border_top_width(column.rerollSlot._base.container, 1.0f, UNIT_DP);
+    recompui_set_border_left_width(column.rerollSlot.base.buttonContainer, 2.0f, UNIT_DP);
+    recompui_set_border_top_width(column.rerollSlot.base.buttonContainer, 1.0f, UNIT_DP);
 
     return column;
 }
 
-MusicMenu_Track_Element music_menu_create_row(cTrack* slot, RecompuiResource parent)
+MusicMenu_Track_Element* music_menu_create_row(cTrack* slot, RecompuiResource parent)
 {
-    MusicMenu_Track_Element row; 
-    row._base.parent = parent;
-    row._base.container = recompui_create_element(musicMenuContext, parent);
-    row.track = slot;
+    MusicMenu_Track_Element* row = recomp_alloc(sizeof(MusicMenu_Track_Element)); 
+    row->_base.parent = parent;
+    row->_base.container = recompui_create_element(musicMenuContext, parent);
+    row->track = slot;
 
-    recompui_set_width(row._base.container, 100.0f, UNIT_PERCENT);
+    recompui_set_width(row->_base.container, 100.0f, UNIT_PERCENT);
 
-    recompui_set_display(row._base.container, DISPLAY_TABLE_ROW);
-    // recompui_set_align_items(row._base.container, ALIGN_ITEMS_CENTER);
+    recompui_set_display(row->_base.container, DISPLAY_TABLE_ROW);
+    // recompui_set_align_items(row->_base.container, ALIGN_ITEMS_CENTER);
 
-    recompui_set_min_height(row._base.container, 17.5f, UNIT_PERCENT);
-    recompui_set_max_height(row._base.container, 17.5f, UNIT_PERCENT);
+    recompui_set_min_height(row->_base.container, 17.5f, UNIT_PERCENT);
+    recompui_set_max_height(row->_base.container, 17.5f, UNIT_PERCENT);
 
-    row.track = slot;
-    row.slotCol = music_menu_create_slot_column(slot, row._base.container);
-    row.trackCol = music_menu_create_track_column(slot, row._base.container);
+    row->track = slot;
+    row->slotCol = music_menu_create_slot_column(slot, row->_base.container);
+    row->trackCol = music_menu_create_track_column(slot, row->_base.container);
 
     return row;
 }
+
 
 MusicMenu_Table_Header music_menu_create_table_header(RecompuiResource parent)
 {
     MusicMenu_Table_Header header;
     header._base.container = recompui_create_element(musicMenuContext, parent);
     header._base.parent = parent;
-
+    
     recompui_set_display(header._base.container, DISPLAY_FLEX);
     recompui_set_flex_direction(header._base.container, FLEX_DIRECTION_ROW);
     recompui_set_width(header._base.container, 100.0f, UNIT_PERCENT);
     recompui_set_height(header._base.container, 7.5f, UNIT_PERCENT);
-
+    
     header.text = headerText;
     
     for (int i = 0; i < NCOLS; i++)
@@ -741,8 +746,34 @@ MusicMenu_Table_Header music_menu_create_table_header(RecompuiResource parent)
         recompui_set_text_align(header.labels[i], TEXT_ALIGN_CENTER);
         recompui_set_border_width(header.cols[i], 2.0f, UNIT_DP);
     }
-
+    
     return header;
+}
+
+static void music_menu_register_row_callbacks(MusicMenu_Track_Element* row)
+{
+    MusicMenu_Icon_Button* icons[] = {
+        &row->slotCol.settings,
+        &row->slotCol.selectTrack,
+        &row->trackCol.editTitle,
+        &row->trackCol.trackSettingsButton,
+        &row->trackCol.rerollSlot,
+    };
+    for (int k = 0; k < ARRAY_COUNT(icons); k++)
+    {
+        recompui_register_callback(icons[k]->base.button, music_menu_hover_callback, &icons[k]->base);
+    }
+
+    for (int i = 0; i < 12; i++)
+    {
+        MusicMenu_Toggle_Button* tb = &row->trackSettings.categories.categories[i];
+        recompui_register_callback(tb->base.button, music_menu_hover_callback, &tb->base);
+        recompui_register_callback(tb->base.button, music_menu_toggle_button_on_click, tb);
+        recompui_register_callback(tb->base.button, tb->base.callback, tb);
+    }
+
+    recompui_register_callback(row->trackCol.trackSettingsButton.base.button, music_menu_open_or_close_track_settings, &row->track->slotIdx);
+    recompui_register_callback(row->trackCol.rerollSlot.base.button, row->trackCol.rerollSlot.base.callback, &row->track->slotIdx);
 }
 
 RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(cTrack* randomized)
@@ -753,7 +784,7 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
         fetch_config(i, &config[i]);
         volumeVals[i] = config[i].volume;
     }
-
+    
     const float body_padding = 64.0f;
     const float container_height = RECOMPUI_TOTAL_HEIGHT - (2 * body_padding);
     const float container_width = container_height * (16.0f / 9.0f);
@@ -761,7 +792,7 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
     const float container_border_radius = 16.0f;
 
     musicMenuContext = recompui_create_context();
-     recompui_open_context(musicMenuContext);
+    recompui_open_context(musicMenuContext);
     {
         music_menu_init_icons();
 
@@ -828,19 +859,14 @@ RECOMP_CALLBACK(".", music_rando_randomization_complete) void create_music_menu(
             {
                 continue;
             }
-            MusicMenu_Track_Element row = music_menu_create_row(&randomized[i], musicMenu.trackTable);
-            row.trackSettings = music_menu_create_track_settings(musicMenu.trackTable, row.track);
+            MusicMenu_Track_Element* row = music_menu_create_row(&randomized[i], musicMenu.trackTable);
+            row->trackSettings = music_menu_create_track_settings(musicMenu.trackTable, row->track);
 
-            musicMenu.tracks[i] = recomp_alloc(sizeof(MusicMenu_Track_Element));
-            Lib_MemCpy(musicMenu.tracks[i], &row, sizeof(MusicMenu_Track_Element));
+            musicMenu.tracks[i] = row;
 
-            // Have to do this down here because of the memcpy stuff
-            for (int j = 0; j < 12; j++)
-            {
-                recompui_register_callback(musicMenu.tracks[i]->trackSettings.categories.categories[j].button, music_menu_toggle_button_on_click, &(musicMenu.tracks[i]->trackSettings.categories.categories[j]));
-                recompui_register_callback(musicMenu.tracks[i]->trackSettings.categories.categories[j].button, music_menu_toggle_category, &(musicMenu.tracks[i]->trackSettings.categories.categories[j]));
-            }
+            music_menu_register_row_callbacks(row);
         }
+
 
         // recompui_set_border_color(musicMenu.tracks[NA_BGM_TERMINA_FIELD]->slotCol.cell.container, &aBlue);
         // recompui_set_border_width(musicMenu.tracks[NA_BGM_TERMINA_FIELD]->slotCol.cell.container, 10.0f, UNIT_DP);
